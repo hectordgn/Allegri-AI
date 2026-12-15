@@ -31,6 +31,7 @@ Projet PI² de l'ESILV, mené avec le Centre Hospitalier de Saint-Denis. Ce dép
 | `mala.ipynb` | *(équipe 2025-2026)* Paludisme : analyse du jeu de données, tuiles, entraînement de YOLO11l (5 classes) |
 | `entrainement/train_morpho_kaggle.ipynb` | Gram : réentraînement sur **6 classes morphologiques**, découpage par image d'origine, prévu pour Kaggle |
 | `entrainement/train_palu_kaggle.ipynb` | Paludisme : réentraînement sur BBBC041 avec tous les globules rouges, calcul de la parasitémie |
+| `entrainement/train_palu_colab.ipynb` | Même entraînement paludisme pour Google Colab, avec sauvegarde sur Drive et reprise automatique |
 | `tester_images.py` | Test d'un modèle sur un dossier d'images, avec agrandissement (`--echelle`) et score automatique |
 | `preannoter.py` | Pré-annotation automatique de nos photos pour CVAT (à corriger à la main) |
 | `evaluation/infer_variants.py` | Détections brutes d'un modèle sur nos photos, à plusieurs échelles |
@@ -201,8 +202,10 @@ Avec *GPU T4 x2*, remplacer `device=device` par `device=[0, 1]` **dans l'appel `
   (parasites / (parasites + globules rouges)) comparée à la vérité : erreur moyenne, corrélation, et exactitude
   « infecté / non infecté ». Résultats dans `allegri_palu_resultats.zip`.
 
-Fonctionne aussi sur Colab (GPU T4) : monter Google Drive et y écrire les résultats, pour ne rien perdre
-en cas de déconnexion (reprise possible avec `train(resume=True)` sur `last.pt`).
+**Version Colab : `entrainement/train_palu_colab.ipynb`.** Même entraînement, mais tout est écrit sur Google Drive
+(`MyDrive/allegri_palu/`) : si Colab se déconnecte, *Exécution → Tout exécuter* reprend l'entraînement à la dernière
+epoch terminée (le jeu de données est recopié depuis Drive, sans retéléchargement). Résultats dans
+`MyDrive/allegri_palu/allegri_palu_resultats.zip`.
 
 ---
 
