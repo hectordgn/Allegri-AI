@@ -198,6 +198,9 @@ Avec *GPU T4 x2*, remplacer `device=device` par `device=[0, 1]` **dans l'appel `
 - 7 classes : globule rouge, leucocyte, anneau, trophozoïte, schizonte, gamétocyte, « difficile ».
 - Découpage officiel du jeu (fichier de test séparé) ; tuiles contenant des stades rares (anneau, schizonte, gamétocyte)
   dupliquées à l'entraînement.
+- **Utilise automatiquement tous les GPU** (*GPU T4 x2* sur Kaggle) ; si le multi-GPU plante ou reste bloqué
+  (aucune epoch terminée en 40 min), le notebook bascule seul sur un GPU et reprend à la dernière epoch terminée.
+  À lancer avec *Save Version → Save & Run All (Commit)* : il tourne en arrière-plan, navigateur fermé.
 - YOLO11s, 50 epochs. En sortie : mAP, précision et rappel par classe, et **parasitémie par image**
   (parasites / (parasites + globules rouges)) comparée à la vérité : erreur moyenne, corrélation, et exactitude
   « infecté / non infecté ». Résultats dans `allegri_palu_resultats.zip`.
