@@ -1,4 +1,4 @@
-﻿# --- fichiers a ne pas mettre sur GitHub ---
+# --- fichiers a ne pas mettre sur GitHub ---
 .venv/
 __pycache__/
 .ipynb_checkpoints/
@@ -8,3 +8,13 @@ CAPTURES/
 *.zip
 resultats*/
 runs/
+
+# --- sorties des scripts et images (peuvent contenir des images de patients) ---
+eval_*/
+preannotations*/
+rawdets*.json
+*.bmp
+*.jpg
+*.jpeg
+*.tif
+*.tiff

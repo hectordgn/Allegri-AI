@@ -98,14 +98,20 @@ def charger_yolo(poids, conf):
     raise RuntimeError(f"Impossible de charger {poids} avec SAHI : {derniere_erreur}")
 
 
-def tester_yolo(images, racine, poids, conf, sortie):
+def tester_yolo(images, racine, poids, conf, sortie, echelle=1.5):
+    import numpy as np
+    from PIL import Image
     from sahi.predict import get_sliced_prediction
     modele = charger_yolo(poids, conf)
     resultats = []
     for i, img in enumerate(images, 1):
         print(f"[{i}/{len(images)}] {img.name}")
+        # agrandissement : sur nos photos, les bactéries sont plus petites en pixels que dans le dataset
+        im = Image.open(img).convert("RGB")
+        if echelle != 1.0:
+            im = im.resize((round(im.width * echelle), round(im.height * echelle)), Image.BILINEAR)
         res = get_sliced_prediction(
-            str(img), modele,
+            np.asarray(im), modele,
             slice_height=1024, slice_width=1024,          # même taille de tuile qu'à l'entraînement
             overlap_height_ratio=0.2, overlap_width_ratio=0.2,
             verbose=0)
@@ -157,6 +163,8 @@ def main():
     ap.add_argument("--images", required=True, help="dossier contenant les images à tester")
     ap.add_argument("--poids", help="best.pt (mode yolo)")
     ap.add_argument("--conf", type=float, default=0.25, help="seuil de confiance")
+    ap.add_argument("--echelle", type=float, default=1.5,
+                    help="facteur d'agrandissement des images avant analyse (1.5 = meilleur réglage sur nos photos, mode yolo)")
     ap.add_argument("--sortie", default="resultats_test")
     ap.add_argument("--verite", help="CSV ; séparé par ';' avec colonnes fichier;attendu")
     a = ap.parse_args()
@@ -171,7 +179,7 @@ def main():
     if a.modele == "yolo":
         if not a.poids:
             raise SystemExit("--poids best.pt est obligatoire en mode yolo")
-        resultats = tester_yolo(images, Path(a.images), a.poids, a.conf, a.sortie)
+        resultats = tester_yolo(images, Path(a.images), a.poids, a.conf, a.sortie, a.echelle)
     else:
         resultats = tester_frcnn(images, Path(a.images), a.conf, a.sortie)
 

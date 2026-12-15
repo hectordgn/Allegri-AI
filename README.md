@@ -27,14 +27,20 @@ Projet PI² de l'ESILV, mené avec le Centre Hospitalier de Saint-Denis. Ce dép
 
 | Fichier | Rôle |
 |---|---|
-| `imagekernel.ipynb` | Gram : découpage des images en tuiles 1024 px, conversion au format YOLO, entraînement et évaluation de YOLO11l (57 espèces) |
-| `mala.ipynb` | Paludisme : analyse du jeu de données, découpage en tuiles, entraînement de YOLO11l (5 classes) |
-| `tester_images.py` | Test des modèles sur un dossier d'images (par exemple les photos prises à l'hôpital), avec score automatique |
+| `imagekernel.ipynb` | *(équipe 2025-2026)* Gram : tuiles 1024 px, conversion YOLO, entraînement et évaluation de YOLO11l (57 espèces) |
+| `mala.ipynb` | *(équipe 2025-2026)* Paludisme : analyse du jeu de données, tuiles, entraînement de YOLO11l (5 classes) |
+| `entrainement/train_morpho_kaggle.ipynb` | Gram : réentraînement sur **6 classes morphologiques**, découpage par image d'origine, prévu pour Kaggle |
+| `entrainement/train_palu_kaggle.ipynb` | Paludisme : réentraînement sur BBBC041 avec tous les globules rouges, calcul de la parasitémie |
+| `tester_images.py` | Test d'un modèle sur un dossier d'images, avec agrandissement (`--echelle`) et score automatique |
+| `preannoter.py` | Pré-annotation automatique de nos photos pour CVAT (à corriger à la main) |
+| `evaluation/infer_variants.py` | Détections brutes d'un modèle sur nos photos, à plusieurs échelles |
+| `evaluation/evaluer_nouveau_modele.py` | Comparaison d'un modèle réentraîné avec l'ancien, lame par lame |
 | `requirements.txt` | Dépendances Python |
-| `.gitignore` | Exclut l'environnement virtuel, les poids, les images patients et les résultats |
+| `.gitignore` | Exclut l'environnement virtuel, les poids, les images patients et les sorties des scripts |
 
-Les notebooks ont été exécutés sur la machine de l'équipe précédente. Les données et les fichiers intermédiaires
+Les notebooks de l'équipe 2025-2026 ont été exécutés sur sa machine. Les données et les fichiers intermédiaires
 (`dataset_index.csv`, `annotations.json`, dossiers de tuiles) ne sont pas versionnés.
+Les nouveaux notebooks téléchargent eux-mêmes les données publiques.
 
 ---
 
@@ -46,13 +52,15 @@ Les poids ne sont pas versionnés (fichiers lourds) : **[lien Drive à ajouter]*
 |---|---|---|---|---|
 | `bestGramm.pt` | Gram | YOLO11l | 57 espèces | Ultralytics 8.3.235, tuiles 1024 px, mars 2026 |
 | `bestPalu.pt` | Paludisme | YOLO11l | globule rouge, trophozoïte, anneau, schizonte, gamétocyte | Ultralytics 8.3.235, tuiles 1024 px, mars 2026 |
+| `best_morpho.pt` | Gram | YOLO11s | 6 classes morphologiques | `train_morpho_kaggle.ipynb`, **entraînement en cours** (décembre 2026) |
+| `best_palu.pt` | Paludisme | YOLO11s | 7 classes (dont globules rouges et leucocytes) | `train_palu_kaggle.ipynb`, à lancer |
 
 ## Données d'entraînement
 
 - **Gram** : *An annotated dataset of gram stains from positive blood cultures*
   (figshare, DOI [10.6084/m9.figshare.26004610](https://doi.org/10.6084/m9.figshare.26004610), CC BY 4.0) :
   505 images, 7 528 annotations, jusqu'à 57 espèces. L'espèce est déduite du préfixe du nom de fichier.
-- **Paludisme** : [BBBC041](https://bbbc.broadinstitute.org/BBBC041) (*Plasmodium vivax*, coloration Giemsa).
+- **Paludisme** : [BBBC041](https://bbbc.broadinstitute.org/BBBC041) (*Plasmodium vivax*, coloration Giemsa, CC BY-NC-SA 3.0).
 
 ---
 
@@ -95,7 +103,9 @@ CAPTURES/
 python tester_images.py --modele yolo --poids bestGramm.pt --images ./CAPTURES --sortie resultats_yolo
 ```
 
-L'inférence se fait par tuiles de 1024 px (SAHI), comme à l'entraînement. Le script produit :
+Chaque image est d'abord **agrandie ×1,5** (sur nos photos, les bactéries sont plus petites en pixels que dans le
+jeu d'entraînement : voir [Résultats](#effet-de-lagrandissement-décembre-2026)), puis analysée par tuiles de 1024 px (SAHI),
+comme à l'entraînement. Le script produit :
 
 - une image annotée par image testée ;
 - `resultats.csv` : nombre de détections, les 3 espèces les plus probables pour l'image entière, et la comparaison
@@ -107,11 +117,12 @@ L'inférence se fait par tuiles de 1024 px (SAHI), comme à l'entraînement. Le 
 | `--modele yolo` | Modèle à tester |
 | `--poids` | Chemin du fichier `.pt` |
 | `--images` | Dossier d'images (`.jpg`, `.png`, `.bmp`, `.tif`), sous-dossiers acceptés |
+| `--echelle` | Facteur d'agrandissement avant analyse (défaut 1,5 ; `1` pour l'image d'origine) |
 | `--conf` | Seuil de confiance (défaut 0,25) |
 | `--sortie` | Dossier de sortie (défaut `resultats_test`) |
 | `--verite` | CSV `fichier;attendu`, si les images ne sont pas rangées par espèce |
 
-Pour le paludisme, utiliser `--poids bestPalu.pt` sur des images de frottis sanguins.
+Pour le paludisme, utiliser `--poids bestPalu.pt --echelle 1` sur des images de frottis sanguins.
 
 ---
 
@@ -125,11 +136,13 @@ Pour le paludisme, utiliser `--poids bestPalu.pt` sur des images de frottis sang
   entraînement et test : des tuiles d'une même image se retrouvent des deux côtés. Le score de test est donc surestimé.
   Exemple : le modèle « distingue » *K. pneumoniae* sensible et résistante aux carbapénèmes, ce qui est invisible au microscope.
 - **Gram : étiquettes par image.** L'espèce est attribuée à toutes les bactéries d'une image à partir du nom de fichier.
+- **Gram : espèces absentes.** *S. pneumoniae*, *S. haemolyticus* et *B. fragilis*, présents dans nos photos, ne font pas
+  partie des 57 classes.
 - **Paludisme : globules rouges.** Une partie de leurs annotations a été supprimée alors que les cellules restent
   visibles : le modèle ne les détecte plus (rappel = 0), ce qui empêche le calcul de la parasitémie.
 - **Paludisme : espèce.** Le jeu d'entraînement porte sur *P. vivax*, alors que *P. falciparum* est majoritaire en France.
 
-**Premier test sur nos images** (18 photos prises à l'hôpital avec notre montage, 9 espèces) :
+**Premier test sur nos images** (18 photos prises à l'hôpital avec notre montage, 9 espèces, image d'origine) :
 
 | Critère | Résultat |
 |---|---|
@@ -138,23 +151,125 @@ Pour le paludisme, utiliser `--poids bestPalu.pt` sur des images de frottis sang
 | Lames de cocci Gram+ classées « cocci Gram+ » | 8/8 |
 | Bacilles Gram− pâles (*Klebsiella*, *Bacteroides*) | quasiment non détectés |
 
+### Effet de l'agrandissement (décembre 2026)
+
+Sans réentraîner, on a fait tourner `bestGramm.pt` sur les 18 photos à plusieurs échelles. Le critère est la
+**bonne classe morphologique de la lame** (6 classes : cocci Gram+ en amas, cocci Gram+ en chaînettes, bacilles Gram+,
+bacilles Gram−, cocci Gram−, levures), obtenue par un vote des détections pondéré par leur confiance (seuil 0,25) :
+
+| Agrandissement | ×0,5 | ×0,75 | ×1 | ×1,25 | ×1,5 | ×2 |
+|---|---|---|---|---|---|---|
+| Lames correctes (sur 18) | 5 | 5 | 7 | 9 | **13** | 12 |
+
+- De ×1 à ×1,5, on gagne 6 lames et on n'en perd aucune ; le résultat tient pour les autres méthodes de vote et seuils testés.
+- **À relativiser** : sur les 3 photos de *Klebsiella*, la « bonne » réponse vient de débris sombres, et les bâtonnets roses
+  restent non détectés. Le gain réel est plutôt d'environ 6 à 10 lames correctes.
+- Le genre reste presque toujours faux (0 à 2 lames sur 18). Une correction des couleurs (*gray-world*) n'apporte rien.
+- Les 3 photos de *Klebsiella* (0002 à 0004) montrent **le même champ** : le jeu de test compte en fait 16 champs indépendants.
+
+---
+
+## Réentraînement
+
+### Gram : `entrainement/train_morpho_kaggle.ipynb`
+
+Ce qui change par rapport à `imagekernel.ipynb` :
+
+- **6 classes morphologiques** au lieu de 57 espèces : c'est ce qu'une coloration de Gram permet réellement de voir,
+  et cela couvre les espèces absentes du jeu d'entraînement (classe déduite du genre).
+- **Découpage 70/15/15 par image d'origine**, stratifié par espèce : plus de fuite de données entre entraînement et test.
+- Tuiles de 1024 px à pleine résolution, 15 % de tuiles vides gardées comme fond, 30 % de tuiles dupliquées avec un flou
+  (mise au point imparfaite).
+- Augmentations de couleur (colorations différentes d'un labo à l'autre), de rotation et d'échelle (grossissements différents).
+- YOLO11s (plus léger, en vue du Raspberry Pi), 80 epochs avec arrêt anticipé.
+- Évaluation sur le test : mAP par classe, puis classe de chaque lame entière (inférence par tuiles), dans `test_par_lame.csv`.
+
+**Lancer sur Kaggle** : compte vérifié par téléphone (pour avoir GPU et Internet), *Settings → Accelerator → GPU T4*,
+*Internet on*, puis *Run all* (environ 6 h sur un T4). Récupérer `allegri_resultats.zip` dans l'onglet *Output*
+(`best_morpho.pt`, `metrics.json`, scores du test).
+
+Avec *GPU T4 x2*, remplacer `device=device` par `device=[0, 1]` **dans l'appel `.train(...)` seulement**
+(gain d'environ ×1,5 à ×1,8). En cas d'erreur « DDP », revenir à `device=device`.
+
+### Paludisme : `entrainement/train_palu_kaggle.ipynb`
+
+- BBBC041 (2,3 Go, téléchargé par le notebook), **toutes les annotations de globules rouges conservées**.
+- 7 classes : globule rouge, leucocyte, anneau, trophozoïte, schizonte, gamétocyte, « difficile ».
+- Découpage officiel du jeu (fichier de test séparé) ; tuiles contenant des stades rares (anneau, schizonte, gamétocyte)
+  dupliquées à l'entraînement.
+- YOLO11s, 50 epochs. En sortie : mAP, précision et rappel par classe, et **parasitémie par image**
+  (parasites / (parasites + globules rouges)) comparée à la vérité : erreur moyenne, corrélation, et exactitude
+  « infecté / non infecté ». Résultats dans `allegri_palu_resultats.zip`.
+
+Fonctionne aussi sur Colab (GPU T4) : monter Google Drive et y écrire les résultats, pour ne rien perdre
+en cas de déconnexion (reprise possible avec `train(resume=True)` sur `last.pt`).
+
+---
+
+## Évaluer un modèle réentraîné sur nos photos
+
+1. Détections brutes de l'ancien modèle (une fois pour toutes), à l'échelle d'origine et ×1,5 :
+
+```powershell
+$env:ALLEGRI_CAPTURES = "CAPTURES"; $env:ALLEGRI_WEIGHTS = "bestGramm.pt"
+$env:ALLEGRI_RAWDETS = "rawdets.json"; $env:ALLEGRI_SCALES = "1.0,1.5"; $env:ALLEGRI_COLORS = "none"
+python evaluation/infer_variants.py
+```
+
+2. Comparaison avec le nouveau modèle (zip récupéré sur Kaggle, ou `--poids best_morpho.pt`) :
+
+```bash
+python evaluation/evaluer_nouveau_modele.py --zip allegri_resultats.zip --captures CAPTURES \
+       --ancien-rawdets rawdets.json --sortie eval_nouveau --echelles 1.0,1.5
+```
+
+Sorties : `comparaison.csv` (lames correctes par modèle et par échelle), `par_lame.csv`, et une image annotée
+par photo avec le nouveau modèle.
+
+---
+
+## Pré-annoter nos photos (CVAT)
+
+Pour constituer un jeu de test avec des boîtes sur nos propres images :
+
+```bash
+python preannoter.py --captures CAPTURES --poids bestGramm.pt --sortie preannotations
+```
+
+- Boîtes du modèle actuel (image ×1,5, confiance ≥ 0,2), sauf celles posées sur des débris très sombres ;
+- plus des boîtes trouvées par la couleur (petits objets roses sur les lames Gram−, sauf *E. coli* ; petits objets
+  violet foncé sur les lames Gram+), en excluant les leucocytes ;
+- chaque boîte reçoit la classe morphologique du dossier de la lame.
+
+Importer `preannotations/import_cvat.zip` dans CVAT (*Actions → Upload annotations → YOLO 1.1*), sur une tâche
+contenant les mêmes photos et les 6 étiquettes dans l'ordre de `obj.names`. Des aperçus colorés sont dans
+`preannotations/apercus/` (orange : modèle, vert : couleur, rouge : débris retiré).
+
+**C'est une pré-annotation** : une partie des boîtes est fausse et des bactéries manquent. Elle doit être corrigée
+à la main, et idéalement validée par un biologiste, avant de servir de vérité terrain.
+
 ---
 
 ## Feuille de route
 
-1. Refaire les découpages entraînement/validation/test **par image d'origine**, puis mesurer des scores de référence fiables.
-2. Annoter nos propres images (classes morphologiques) pour constituer un jeu de test réel.
-3. Entraîner un détecteur sur les **classes morphologiques** (cocci Gram+, bacilles Gram+, bacilles Gram−,
-   cocci Gram−, levures), plus réalistes que l'espèce.
-4. Paludisme : garder toutes les annotations de globules rouges, et chercher des données *P. falciparum*.
-5. Mesurer le temps d'inférence sur le Raspberry Pi 5.
+1. **Fait** : découpage entraînement/validation/test par image d'origine (nouveaux notebooks).
+2. **Fait** : agrandissement ×1,5 à l'inférence (`tester_images.py --echelle`).
+3. **En cours** : entraînement Gram sur les classes morphologiques (Kaggle), puis comparaison avec l'ancien modèle sur nos photos.
+4. **En cours** : paludisme, réentraînement avec tous les globules rouges et calcul de la parasitémie ;
+   chercher des données *P. falciparum*.
+5. **En cours** : correction des pré-annotations de nos photos dans CVAT pour obtenir un jeu de test réel avec boîtes.
+6. Obtenir plus de photos de l'hôpital (plusieurs champs par lame, plusieurs patients, grossissement noté), puis affiner
+   le modèle sur une partie des lames et tester sur les autres.
+7. Mesurer le temps d'inférence sur le Raspberry Pi 5.
 
 ---
 
 ## ⚠️ Données de santé
 
 Ne jamais pousser sur GitHub d'images de patients, de résultats annotés ni de poids.
-Ces fichiers sont exclus par le `.gitignore` : vérifier `git status` avant chaque commit.
+Le `.gitignore` exclut les poids, `CAPTURES/`, les images (`.bmp`, `.jpg`, `.tif`), les archives et les sorties des
+scripts (`resultats*/`, `eval_*/`, `preannotations*/`, `rawdets*.json`) : vérifier `git status` avant chaque commit.
+Les photos de l'hôpital ne doivent pas non plus être envoyées sur Kaggle ou Colab.
 
 ## Licence
 
