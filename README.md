@@ -248,6 +248,10 @@ python preannoter.py --captures CAPTURES --poids bestGramm.pt --sortie preannota
   violet foncé sur les lames Gram+), en excluant les leucocytes ;
 - chaque boîte reçoit la classe morphologique du dossier de la lame.
 
+**Annoter en local uniquement** : CVAT installé sur sa machine (Docker Desktop) ou Label Studio en local
+(`pip install label-studio`). Ne pas importer les photos de l'hôpital sur un service en ligne comme app.cvat.ai
+sans l'accord de l'hôpital (ADR-0005).
+
 Importer `preannotations/import_cvat.zip` dans CVAT (*Actions → Upload annotations → YOLO 1.1*), sur une tâche
 contenant les mêmes photos et les 6 étiquettes dans l'ordre de `obj.names`. Des aperçus colorés sont dans
 `preannotations/apercus/` (orange : modèle, vert : couleur, rouge : débris retiré).
