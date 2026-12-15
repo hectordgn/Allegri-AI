@@ -38,6 +38,7 @@ Projet PI² de l'ESILV, mené avec le Centre Hospitalier de Saint-Denis. Ce dép
 | `evaluation/evaluer_nouveau_modele.py` | Comparaison d'un modèle réentraîné avec l'ancien, lame par lame |
 | `requirements.txt` | Dépendances Python |
 | `.gitignore` | Exclut l'environnement virtuel, les poids, les images patients et les sorties des scripts |
+| `docs/decisions/` | **Journal des décisions (ADR)** : pourquoi chaque choix technique a été fait, avec ses preuves |
 
 Les notebooks de l'équipe 2025-2026 ont été exécutés sur sa machine. Les données et les fichiers intermédiaires
 (`dataset_index.csv`, `annotations.json`, dossiers de tuiles) ne sont pas versionnés.
@@ -53,7 +54,7 @@ Les poids ne sont pas versionnés (fichiers lourds) : **[lien Drive à ajouter]*
 |---|---|---|---|---|
 | `bestGramm.pt` | Gram | YOLO11l | 57 espèces | Ultralytics 8.3.235, tuiles 1024 px, mars 2026 |
 | `bestPalu.pt` | Paludisme | YOLO11l | globule rouge, trophozoïte, anneau, schizonte, gamétocyte | Ultralytics 8.3.235, tuiles 1024 px, mars 2026 |
-| `best_morpho.pt` | Gram | YOLO11s | 6 classes morphologiques | `train_morpho_kaggle.ipynb`, **entraînement en cours** (décembre 2026) |
+| `best_morpho.pt` | Gram | YOLO11s | 6 classes morphologiques | `train_morpho_kaggle.ipynb`, décembre 2026 : test figshare 71/93 lames ; nos photos 9/18 (voir ADR-0004 et ADR-0010) |
 | `best_palu.pt` | Paludisme | YOLO11s | 7 classes (dont globules rouges et leucocytes) | `train_palu_kaggle.ipynb`, à lancer |
 
 ## Données d'entraînement
@@ -258,15 +259,22 @@ contenant les mêmes photos et les 6 étiquettes dans l'ordre de `obj.names`. De
 
 ## Feuille de route
 
-1. **Fait** : découpage entraînement/validation/test par image d'origine (nouveaux notebooks).
-2. **Fait** : agrandissement ×1,5 à l'inférence (`tester_images.py --echelle`).
-3. **En cours** : entraînement Gram sur les classes morphologiques (Kaggle), puis comparaison avec l'ancien modèle sur nos photos.
-4. **En cours** : paludisme, réentraînement avec tous les globules rouges et calcul de la parasitémie ;
+Le détail des décisions et de leurs preuves est dans [`docs/decisions/`](docs/decisions/README.md).
+
+1. **Fait** : découpage entraînement/validation/test par image d'origine (ADR-0002).
+2. **Fait** : agrandissement ×1,5 à l'inférence pour l'ancien modèle (ADR-0003).
+3. **Fait** : entraînement Gram sur 6 classes morphologiques : 71/93 lames sur le test figshare, mais seulement 9/18
+   sur nos photos (ADR-0004).
+4. **Expérimental** : recoloration de nos photos vers figshare, 9 → 13 lames sur 15 hors *Klebsiella*, à confirmer
+   sur de nouvelles photos (ADR-0010).
+5. **En cours** : paludisme, réentraînement avec tous les globules rouges et calcul de la parasitémie (ADR-0007) ;
    chercher des données *P. falciparum*.
-5. **En cours** : correction des pré-annotations de nos photos dans CVAT pour obtenir un jeu de test réel avec boîtes.
-6. Obtenir plus de photos de l'hôpital (plusieurs champs par lame, plusieurs patients, grossissement noté), puis affiner
-   le modèle sur une partie des lames et tester sur les autres.
-7. Mesurer le temps d'inférence sur le Raspberry Pi 5.
+6. **À faire** : corriger les pré-annotations dans CVAT pour obtenir un vrai jeu de test avec boîtes (ADR-0006).
+7. **À faire** : obtenir de nouvelles photos de l'hôpital, avec une prise de vue réglée (balance des blancs, objectif
+   ×100 à immersion), plusieurs champs par lame et plusieurs patients.
+8. **Proposé** : entraînement v2 sur figshare et M-ROSE, avec des augmentations de couleur plus fortes et une sélection
+   des poids plus stable (ADR-0009, ADR-0011) ; puis affinage sur une partie de nos lames.
+9. Mesurer le temps d'inférence sur le Raspberry Pi 5.
 
 ---
 
