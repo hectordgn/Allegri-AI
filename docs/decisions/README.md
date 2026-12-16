@@ -30,3 +30,6 @@ conséquences et statut.
 | [0009](0009-choix-des-poids-et-arret-anticipe.md) | Choix des poids : l'arrêt anticipé sur le mAP50-95 est à revoir | Proposée |
 | [0010](0010-recoloration-vers-figshare.md) | Recolorer nos photos vers les couleurs de figshare | Expérimentale |
 | [0011](0011-autres-jeux-d-entrainement.md) | Élargir l'entraînement à d'autres jeux publics | Proposée |
+| [0012](0012-paludisme-v2-couleurs-variees.md) | Paludisme v2 : entraîner avec des couleurs variées et une couleur normalisée | Acceptée |
+| [0013](0013-paludisme-falciparum-nih-mpidb.md) | Paludisme : ajouter des données *P. falciparum* (NIH) et tester sur MP-IDB | Proposée |
+| [0014](0014-gram-morpho-v2-dominantes-de-couleur.md) | Gram morpho v2 : entraîner avec des dominantes de couleur, sans rotation de teinte | Proposée |

@@ -23,6 +23,8 @@
 - **Entraînement** : 80 epochs avec une patience de 20, lots de 8. Notebook : `entrainement/train_morpho_kaggle.ipynb`.
 
 ## Preuves
+Exécution Kaggle avec ses sorties : [`executions/2026-12-15_train_morpho_kaggle.ipynb`](../../executions/2026-12-15_train_morpho_kaggle.ipynb).
+
 Fichiers dans `allegri_resultats.zip` (`metrics.json`, `test_map_par_classe.csv`, `test_par_lame.csv`, `train/results.csv`).
 - **Déroulé** : arrêt anticipé à l'epoch 32 ; le fichier `best_morpho.pt` correspond à l'epoch 12 (voir ADR-0009).
 - **Sur les tuiles de test figshare** : mAP50 de 0,685 et mAP50-95 de 0,481. Par classe, le mAP50 vaut 0,80 pour les bacilles Gram−, 0,74 pour les bacilles Gram+, 0,72 pour les chaînettes, 0,71 pour les cocci Gram−, 0,62 pour les amas et 0,54 pour les levures.

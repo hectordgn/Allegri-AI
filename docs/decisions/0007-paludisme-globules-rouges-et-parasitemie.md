@@ -1,6 +1,6 @@
 # ADR-0007 : Paludisme : garder tous les globules rouges et mesurer la parasitémie
 
-- **Statut** : Acceptée (entraînement sur Kaggle le 2026-12-15, résultats en attente)
+- **Statut** : Acceptée (résultats : test BBBC041 décevant, corrigé par ADR-0012)
 - **Date** : décembre 2026 (consignée le 2026-12-15)
 - **Liée à** : ADR-0002, ADR-0008
 
@@ -34,3 +34,11 @@ D'après les logs Kaggle :
 ## Conséquences
 - Le score de test sera sans doute plus bas que celui de validation : c'est le jeu de données qui veut ça.
 - Il reste à chercher des données *P. falciparum*, l'espèce majoritaire en France, et des frottis de l'hôpital.
+
+## Résultat (2026-12-16)
+Exécution Kaggle avec ses sorties : [`executions/2026-12-15_train_palu_kaggle.ipynb`](../../executions/2026-12-15_train_palu_kaggle.ipynb).
+
+- **Test BBBC041** : mAP50 de 0,37 (contre 0,80 en validation) ; la v1 relancée sur Colab donne 0,378.
+- **Parasitémie** : moyenne de 3,0 % prédite pour 5,7 % annotée, corrélation de 0,30, et 91/115 images infectées détectées.
+- **Cause** : les images de test sont plus grises et moins saturées, et 81 % des anneaux y sont pris pour des globules sains.
+- **Suite** : voir ADR-0012.

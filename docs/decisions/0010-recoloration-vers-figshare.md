@@ -23,6 +23,8 @@
 - Gardé comme **option expérimentale**, pas encore activé par défaut.
 
 ## Preuves
+À refaire, sur un PC de l'équipe, avec `evaluation/evaluation_gram_photos_hopital.ipynb` (chiffres agrégés dans `evaluation/rapports/`).
+
 `resultats_ameliorations/eval_nouveau_modele/comparaison_ancien_nouveau_v2.csv` et `par_lame_seuil025_v2.csv`.
 
 | Modèle (seuil 0,25) | 18 photos | Hors *Klebsiella* (15) |

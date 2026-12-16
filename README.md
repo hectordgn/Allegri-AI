@@ -32,10 +32,19 @@ Projet PI² de l'ESILV, mené avec le Centre Hospitalier de Saint-Denis. Ce dép
 | `entrainement/train_morpho_kaggle.ipynb` | Gram : réentraînement sur **6 classes morphologiques**, découpage par image d'origine, prévu pour Kaggle |
 | `entrainement/train_palu_kaggle.ipynb` | Paludisme : réentraînement sur BBBC041 avec tous les globules rouges, calcul de la parasitémie |
 | `entrainement/train_palu_colab.ipynb` | Même entraînement paludisme pour Google Colab, avec sauvegarde sur Drive et reprise automatique |
+| `entrainement/train_palu_v2_kaggle.ipynb` | Paludisme v2 : couleur normalisée et copies aux couleurs variées (ADR-0012) |
+| `entrainement/train_palu_v3_kaggle.ipynb` | Paludisme v3 : *P. vivax* (BBBC041) + *P. falciparum* (NIH), test externe MP-IDB (ADR-0013) |
+| `entrainement/train_morpho_v2_kaggle.ipynb` | Gram morpho v2 : copies avec d'autres dominantes de couleur, un seul GPU (ADR-0014) |
 | `tester_images.py` | Test d'un modèle sur un dossier d'images, avec agrandissement (`--echelle`) et score automatique |
 | `preannoter.py` | Pré-annotation automatique de nos photos pour CVAT (à corriger à la main) |
 | `evaluation/infer_variants.py` | Détections brutes d'un modèle sur nos photos, à plusieurs échelles |
 | `evaluation/evaluer_nouveau_modele.py` | Comparaison d'un modèle réentraîné avec l'ancien, lame par lame |
+| `evaluation/analyse_detections_palu.py` | Paludisme : choix des seuils sur la validation et post-traitements, à partir des détections brutes |
+| `evaluation/evaluation_palu_kaggle.ipynb` | **Preuve paludisme** : refait tous les tests de v1 et v2 (BBBC041, seuils, MP-IDB *falciparum*) sur Kaggle, rapport Markdown |
+| `evaluation/evaluation_gram_photos_hopital.ipynb` | **Preuve Gram** : refait les tests sur nos 18 photos, en local, sans publier d'image |
+| `evaluation/rapports/` | Rapports produits par ces deux notebooks (chiffres agrégés seulement) |
+| `evaluation/recuperer_notebooks_executes_kaggle.ipynb` | Récupère sur Kaggle les notebooks **exécutés** (avec leurs sorties) |
+| `executions/` | Copies exécutées des notebooks Kaggle : la preuve qu'ils ont tourné, avec leurs sorties |
 | `requirements.txt` | Dépendances Python |
 | `.gitignore` | Exclut l'environnement virtuel, les poids, les images patients et les sorties des scripts |
 | `docs/decisions/` | **Journal des décisions (ADR)** : pourquoi chaque choix technique a été fait, avec ses preuves |
@@ -55,7 +64,8 @@ Les poids ne sont pas versionnés (fichiers lourds) : **[lien Drive à ajouter]*
 | `bestGramm.pt` | Gram | YOLO11l | 57 espèces | Ultralytics 8.3.235, tuiles 1024 px, mars 2026 |
 | `bestPalu.pt` | Paludisme | YOLO11l | globule rouge, trophozoïte, anneau, schizonte, gamétocyte | Ultralytics 8.3.235, tuiles 1024 px, mars 2026 |
 | `best_morpho.pt` | Gram | YOLO11s | 6 classes morphologiques | `train_morpho_kaggle.ipynb`, décembre 2026 : test figshare 71/93 lames ; nos photos 9/18 (voir ADR-0004 et ADR-0010) |
-| `best_palu.pt` | Paludisme | YOLO11s | 7 classes (dont globules rouges et leucocytes) | `train_palu_kaggle.ipynb`, à lancer |
+| `best_palu.pt` (v1) | Paludisme | YOLO11s | 7 classes (dont globules rouges et leucocytes) | `train_palu_kaggle.ipynb`, décembre 2026 : parasitémie corrélée à 0,30 sur le test BBBC041 |
+| `best_palu.pt` (v2) | Paludisme | YOLO11s | 7 classes | `train_palu_v2_kaggle.ipynb`, décembre 2026 : corrélation 0,61, 110/115 images infectées détectées (ADR-0012) |
 
 ## Données d'entraînement
 
@@ -63,6 +73,11 @@ Les poids ne sont pas versionnés (fichiers lourds) : **[lien Drive à ajouter]*
   (figshare, DOI [10.6084/m9.figshare.26004610](https://doi.org/10.6084/m9.figshare.26004610), CC BY 4.0) :
   505 images, 7 528 annotations, jusqu'à 57 espèces. L'espèce est déduite du préfixe du nom de fichier.
 - **Paludisme** : [BBBC041](https://bbbc.broadinstitute.org/BBBC041) (*Plasmodium vivax*, coloration Giemsa, CC BY-NC-SA 3.0).
+- **Paludisme *falciparum*** (v3) : NIH-NLM ThinBloodSmearsPf (Chittagong, 965 photos, 193 patients ;
+  « Courtesy of the U.S. National Library of Medicine »), avec les boîtes COCO de Wilm et al.
+  (DOI [10.5281/zenodo.17514694](https://doi.org/10.5281/zenodo.17514694), Apache-2.0).
+- **Test externe paludisme** : MP-IDB (CHUV de Lausanne, 4 espèces, licence MIT,
+  DOI [10.1007/978-3-030-13835-6_7](https://doi.org/10.1007/978-3-030-13835-6_7)).
 
 ---
 
@@ -143,6 +158,8 @@ Pour le paludisme, utiliser `--poids bestPalu.pt --echelle 1` sur des images de 
 - **Paludisme : globules rouges.** Une partie de leurs annotations a été supprimée alors que les cellules restent
   visibles : le modèle ne les détecte plus (rappel = 0), ce qui empêche le calcul de la parasitémie.
 - **Paludisme : espèce.** Le jeu d'entraînement porte sur *P. vivax*, alors que *P. falciparum* est majoritaire en France.
+  Sur MP-IDB (*falciparum*, Lausanne), la v2 ne retrouve que 0,5 % des parasites sur images d'origine, et 32 % une fois
+  la couleur normalisée (ADR-0013).
 
 **Premier test sur nos images** (18 photos prises à l'hôpital avec notre montage, 9 espèces, image d'origine) :
 
@@ -211,7 +228,44 @@ Avec *GPU T4 x2*, remplacer `device=device` par `device=[0, 1]` **dans l'appel `
 epoch terminée (le jeu de données est recopié depuis Drive, sans retéléchargement). Résultats dans
 `MyDrive/allegri_palu/allegri_palu_resultats.zip`.
 
+**Résultat de la v1** (test officiel, 120 images) : mAP50 de 0,37 contre 0,80 en validation, car les images de test sont plus
+grises et moins saturées. 81 % des anneaux sont pris pour des globules sains, et la parasitémie est sous-estimée de moitié.
+
+### Paludisme v2 : `entrainement/train_palu_v2_kaggle.ipynb` (ADR-0012)
+
+Même recette, avec la **couleur normalisée** (référence enregistrée dans `reference_couleur.json`) et des **copies aux
+couleurs variées**. Sur le test BBBC041 : anneaux retrouvés à 48 % (contre 23 %), 110/115 images infectées détectées
+(contre 91), parasitémie moyenne de 5,6 % pour 5,7 % annotée, et corrélation de 0,61 (contre 0,30). Il reste trop de faux
+parasites, et des seuils choisis sur la validation ne les réduisent pas sur le test, car la validation a les couleurs de
+l'entraînement (ADR-0012).
+
+### Paludisme v3 : `entrainement/train_palu_v3_kaggle.ipynb` (ADR-0013, à lancer)
+
+Entraînement sur BBBC041 (*vivax*) et NIH (*falciparum*), en 4 classes (sain, infecté, leucocyte, incertain), avec un
+découpage NIH par patient. L'évaluation porte sur le test BBBC041, les patients NIH de test (dont des patients non infectés,
+pour mesurer les fausses alertes) et MP-IDB. Un seul GPU, environ 8 h ; l'entraînement s'arrête de lui-même au bout de
+9 h en gardant le meilleur modèle.
+
+### Gram morpho v2 : `entrainement/train_morpho_v2_kaggle.ipynb` (ADR-0014, à lancer)
+
+Gram morphologique avec des copies d'entraînement à **dominante de couleur variée**, sans rotation de teinte (le violet
+et le rose portent l'information), sur un seul GPU avec arrêt automatique à 9 h, en gardant les poids `best` et `last`.
+
 ---
+
+## Reproduire les résultats (preuves)
+
+Chaque chiffre du journal des décisions peut être recalculé par l'un de ces deux notebooks :
+
+- **Paludisme : `evaluation/evaluation_palu_kaggle.ipynb`**, sur Kaggle, avec des données publiques seulement.
+  - Il refait les couleurs validation/test de BBBC041, v1 contre v2 sur le test, le choix des seuils sur la validation et le test externe MP-IDB (*P. falciparum*).
+  - **Entrées** : ajouter les notebooks paludisme v1 et v2.
+  - **Sortie** : `RAPPORT_evaluation_palu.md`, une figure et des CSV, à copier dans `evaluation/rapports/`.
+  - **Preuve** : la version Kaggle exécutée peut être rendue publique, avec son lien ici.
+- **Gram : `evaluation/evaluation_gram_photos_hopital.ipynb`**, sur un PC de l'équipe, car les photos ne quittent pas l'hôpital (ADR-0005).
+  - Il refait l'ancien modèle ×1 et ×1,5, le morpho v1 (epochs 12 et 32) et la recoloration vers figshare.
+  - **Il lui faut** : `CAPTURES/`, `bestGramm.pt` et `allegri_resultats.zip` (sortie Kaggle du morpho v1).
+  - **Il n'affiche aucune image** : il écrit seulement des chiffres agrégés dans `evaluation/rapports/gram_photos_hopital.md`.
 
 ## Évaluer un modèle réentraîné sur nos photos
 
@@ -271,8 +325,8 @@ Le détail des décisions et de leurs preuves est dans [`docs/decisions/`](docs/
    sur nos photos (ADR-0004).
 4. **Expérimental** : recoloration de nos photos vers figshare, 9 → 13 lames sur 15 hors *Klebsiella*, à confirmer
    sur de nouvelles photos (ADR-0010).
-5. **En cours** : paludisme, réentraînement avec tous les globules rouges et calcul de la parasitémie (ADR-0007) ;
-   chercher des données *P. falciparum*.
+5. **Fait** : paludisme v2, couleurs variées : parasitémie corrélée à 0,61 sur le test BBBC041 (ADR-0012).
+   **En cours** : réglage des seuils sur la validation, puis paludisme v3 avec des données *P. falciparum* (ADR-0013).
 6. **À faire** : corriger les pré-annotations dans CVAT pour obtenir un vrai jeu de test avec boîtes (ADR-0006).
 7. **À faire** : obtenir de nouvelles photos de l'hôpital, avec une prise de vue réglée (balance des blancs, objectif
    ×100 à immersion), plusieurs champs par lame et plusieurs patients.
