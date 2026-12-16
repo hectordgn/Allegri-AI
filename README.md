@@ -42,6 +42,7 @@ Projet PI² de l'ESILV, mené avec le Centre Hospitalier de Saint-Denis. Ce dép
 | `evaluation/analyse_detections_palu.py` | Paludisme : choix des seuils sur la validation et post-traitements, à partir des détections brutes |
 | `evaluation/evaluation_palu_kaggle.ipynb` | **Preuve paludisme** : refait tous les tests de v1 et v2 (BBBC041, seuils, MP-IDB *falciparum*) sur Kaggle, rapport Markdown |
 | `evaluation/evaluation_gram_photos_hopital.ipynb` | **Preuve Gram** : refait les tests sur nos 18 photos, en local, sans publier d'image |
+| `evaluation/evaluation_palu_v3_kaggle.ipynb` | Paludisme v3 : refait l'évaluation d'un run d'entraînement v3 sans réentraîner (si le run s'est arrêté pendant l'évaluation) |
 | `evaluation/rapports/` | Rapports produits par ces deux notebooks (chiffres agrégés seulement) |
 | `evaluation/recuperer_notebooks_executes_kaggle.ipynb` | Récupère sur Kaggle les notebooks **exécutés** (avec leurs sorties) |
 | `executions/` | Copies exécutées des notebooks Kaggle : la preuve qu'ils ont tourné, avec leurs sorties |
