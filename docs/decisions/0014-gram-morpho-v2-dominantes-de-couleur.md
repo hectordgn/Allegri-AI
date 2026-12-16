@@ -17,7 +17,7 @@
 ## Décision proposée
 `entrainement/train_morpho_v2_kaggle.ipynb` :
 - **Copies de couleur** : 35 % des tuiles d'entraînement avec bactéries reçoivent une copie avec une autre dominante de couleur (a ± 5, b ± 6), une saturation de ×0,6 à ×1,25, et une luminosité et un contraste modifiés.
-- **Calcul** : un seul GPU, pour consommer moins d'heures de quota, et une vérification du GPU dès le début. L'entraînement s'arrête de lui-même au bout de 9 h en gardant le meilleur modèle, pour que l'évaluation finisse avant la limite de 12 h de Kaggle.
+- **Calcul** : *GPU T4 x2*, avec un seul GPU utilisé par défaut (`DEUX_GPU = True` pour les deux), et une vérification du GPU dès le début. L'entraînement s'arrête de lui-même au bout de 9 h en gardant le meilleur modèle, pour que l'évaluation finisse avant la limite de 12 h de Kaggle.
 - **Patience portée à 25**, et les deux poids sont gardés : `best_morpho.pt` et `last_morpho.pt` (ADR-0009).
 
 ## Preuves

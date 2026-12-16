@@ -48,7 +48,7 @@
   - les patients NIH de test, dont des **patients non infectés**, pour enfin mesurer les fausses alertes ;
   - MP-IDB (4 espèces), sur images normalisées et brutes.
 - **Seuils** : toutes les détections sont exportées, et les seuils sont choisis sur la validation, hors de Kaggle.
-- **Calcul** : un seul GPU, environ 8 h. L'entraînement s'arrête de lui-même au bout de 9 h en gardant le meilleur modèle.
+- **Calcul** : *GPU T4 x2*, un seul GPU utilisé par défaut (`DEUX_GPU = True` pour les deux), environ 8 h. L'entraînement s'arrête de lui-même au bout de 9 h en gardant le meilleur modèle.
 
 ## Conséquences
 - On perd le stade parasitaire (anneau, trophozoïte, etc.), mais on garde ce qui compte pour la parasitémie : infecté ou non.

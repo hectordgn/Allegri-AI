@@ -34,7 +34,7 @@ Projet PI² de l'ESILV, mené avec le Centre Hospitalier de Saint-Denis. Ce dép
 | `entrainement/train_palu_colab.ipynb` | Même entraînement paludisme pour Google Colab, avec sauvegarde sur Drive et reprise automatique |
 | `entrainement/train_palu_v2_kaggle.ipynb` | Paludisme v2 : couleur normalisée et copies aux couleurs variées (ADR-0012) |
 | `entrainement/train_palu_v3_kaggle.ipynb` | Paludisme v3 : *P. vivax* (BBBC041) + *P. falciparum* (NIH), test externe MP-IDB (ADR-0013) |
-| `entrainement/train_morpho_v2_kaggle.ipynb` | Gram morpho v2 : copies avec d'autres dominantes de couleur, un seul GPU (ADR-0014) |
+| `entrainement/train_morpho_v2_kaggle.ipynb` | Gram morpho v2 : copies avec d'autres dominantes de couleur (ADR-0014) |
 | `tester_images.py` | Test d'un modèle sur un dossier d'images, avec agrandissement (`--echelle`) et score automatique |
 | `preannoter.py` | Pré-annotation automatique de nos photos pour CVAT (à corriger à la main) |
 | `evaluation/infer_variants.py` | Détections brutes d'un modèle sur nos photos, à plusieurs échelles |
@@ -243,13 +243,14 @@ l'entraînement (ADR-0012).
 
 Entraînement sur BBBC041 (*vivax*) et NIH (*falciparum*), en 4 classes (sain, infecté, leucocyte, incertain), avec un
 découpage NIH par patient. L'évaluation porte sur le test BBBC041, les patients NIH de test (dont des patients non infectés,
-pour mesurer les fausses alertes) et MP-IDB. Un seul GPU, environ 8 h ; l'entraînement s'arrête de lui-même au bout de
-9 h en gardant le meilleur modèle.
+pour mesurer les fausses alertes) et MP-IDB. Sur *GPU T4 x2*, avec un seul GPU utilisé par défaut (`DEUX_GPU = True` pour les deux),
+environ 8 h ; l'entraînement s'arrête de lui-même au bout de 9 h en gardant le meilleur modèle.
 
 ### Gram morpho v2 : `entrainement/train_morpho_v2_kaggle.ipynb` (ADR-0014, à lancer)
 
 Gram morphologique avec des copies d'entraînement à **dominante de couleur variée**, sans rotation de teinte (le violet
-et le rose portent l'information), sur un seul GPU avec arrêt automatique à 9 h, en gardant les poids `best` et `last`.
+et le rose portent l'information), sur *GPU T4 x2* (un seul GPU par défaut, `DEUX_GPU = True` pour les deux), avec arrêt automatique à 9 h, en gardant les poids
+`best` et `last`.
 
 ---
 
